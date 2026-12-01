@@ -15,7 +15,7 @@ When you click the **Knit** button a document will be generated that includes bo
 setwd("/Users/kylewillard/Downloads/Adelphi/Bio620")
 InsectSprays
 InsectSpray.aov<-aov(count ~ spray, data = InsectSprays)
-summary(InsectSpray.aov)
+InsectSpray.aov
 TukeyHSD(InsectSpray.aov)
 boxplot(count ~ spray, data = InsectSprays, xlab = "Type of spray", ylab = "Insect count",
         main = "InsectSprays data", col = c("red", "orange", "yellow", "green", "blue", "purple"))

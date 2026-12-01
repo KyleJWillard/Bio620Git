@@ -1,0 +1,30 @@
+---
+title: "Untitled"
+author: "Kyle Willard"
+date: "2026-09-13"
+output: html_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+## R Markdown
+
+```{r}
+setwd("/Users/kylewillard/Downloads/Adelphi/Bio620")
+carabid <- read.csv("carabid.csv")
+carabid
+summary(carabid)
+pairs(carabid [,1:3], panel=function(x,y){
+  points(x,y)
+  abline(lm(y~x), col='red')})
+library("psych")
+describe(carabid)
+library("GGally")
+library("corrplot")
+ggpairs(carabid)
+cormatrix<- cor(carabid)
+corrplot(cormatrix, method="number")
+```
+
