@@ -1,0 +1,72 @@
+---
+title: "Week9Assignment"
+author: "Kyle Willard"
+date: "2026-11-08"
+output:
+  word_document: default
+  html_document: default
+---
+
+```{r setup}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+## R Markdown
+
+This is an R Markdown document. Markdown is a simple formatting syntax for authoring HTML, PDF, and MS Word documents. For more details on using R Markdown see <http://rmarkdown.rstudio.com>.
+
+When you click the **Knit** button a document will be generated that includes both content as well as the output of any embedded R code chunks within the document. You can embed an R code chunk like this:
+
+```{r}
+#AmphiBIO Database - Oliveira BF, São-Pedro VA, Santos-Barrera G, Penone C, Costa GC. AmphiBIO, a global database for amphibian ecological traits. Scientific data. 2017 Sep 5;4(1):170123.
+
+#An analysis that incorporated AmphioBIO data - Alzate A, Rozzi R, Velasco JA, Robertson DR, Zizka A, Tobias JA, Hill A, Bacon CD, Janzen T, Pellissier L, van Der Plas F. Evolutionary age correlates with range size across plants and animals. Nature Communications. 2025 Aug 23;16(1):7894.
+#Alzate et al. ran a linear mixed model and included ‘family’ nested within ‘order’ nested within ‘broad taxonomic group’ as a random effect to account for phylogenetic structure across 27,415 species of animals including amphibians. To test whether the relationship between age and range size depended on dispersal, they ran linear mixed-effects models for Amphibians. Range size data for species were obtained using distribution maps from the IUCN Red List (IUCN Version 6.2 2007) and were calculated using a Mollweide projection. Median branch length of the terminal nodes across 100 phylogenetic trees from VertLife.Org were used to approximate species age. Body size data (continuous: snout-vent length in Anura, and total length in Gymnophiona and Caudata in mm) were obtained from AmphiBIO for 4190 amphibian species. No statistical method was used to predetermine sample size. Species with small ranges, and thus increased extinction risk, tend to be restricted to islands, are poor dispersers, or have recently evolved. For amphibians, body size is a better predictor than evolutionary age as they are able to reach their maximum range quickly (in terms of geologic time).
+
+#I performed a PGLS on the body mass and max liter size because if higher number of offspring are produced by larger species, this would also help increase dispersal in amphibians.
+```
+
+
+```{r}
+getwd()
+library(caper)
+library(phangorn)
+library(phytools)
+amphitrees_file <- read.nexus("/Users/kylewillard/Downloads/Adelphi/Bio620/Week9Salamander/output.nex")
+consensus_tree <- ls.consensus(amphitrees_file)
+plot(consensus_tree)
+```
+
+## Including Plots
+
+You can also embed plots, for example:
+
+```{r}
+library(geiger)
+trait_data <- read.csv("/Users/kylewillard/Downloads/Adelphi/Bio620/AmphiBIO_v1/AmphiBIO_v1-Caudata.csv")
+trait_data$Species <- gsub(" ","_",trait_data$Species)
+rownames(trait_data) <- trait_data$Species
+chk<-name.check(consensus_tree, trait_data)
+name.check(consensus_tree, trait_data)
+```
+
+Note that the `echo = FALSE` parameter was added to the code chunk to prevent printing of the R code that generated the plot.
+```{r}
+library(ape)
+library(nlme)
+bm <- corBrownian(1, consensus_tree, form = ~ Species)
+bm
+trait_data$Log_Body_Mass <- as.numeric(
+  as.character(trait_data$Log_Body_Mass)
+)
+
+trait_data$Litter_size_max_n <- as.numeric(
+  as.character(trait_data$Log_Litter_Size)
+)
+pgls<-gls(Log_Litter_Size~Log_Body_Mass, data=trait_data, correlation=bm)
+summary(pgls)
+plot(Log_Litter_Size~Log_Body_Mass, data=trait_data, main ="Log Body Mass(g) vs Log Maximum Liter Size in Salamanders")
+abline(pgls, col ="red")
+```
+```
+

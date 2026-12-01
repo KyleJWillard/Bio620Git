@@ -1,0 +1,138 @@
+---
+title: "Week10Assignment"
+author: "Kyle Willard"
+date: "2026-11-23"
+output:
+  word_document: default
+  html_document: default
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+## R Markdown
+
+```{r}
+#IRIS DATASET
+#Continuous: Sepal.Length; Sepal.Width; Petal.Length; Petal.Width
+#Categorical: Species
+```
+
+
+```{r cars}
+data(iris)
+colSums(is.na(iris))
+missing_cols <- colSums(is.na(iris))
+missing_cols[missing_cols > 0]
+iris_vars_names <- c("Sepal.Length", "Sepal.Width", "Petal.Length", "Petal.Width")
+iris[!complete.cases(iris[, iris_vars_names]), ] 
+iris_clean <- iris[complete.cases(iris[, iris_vars_names]), ] 
+morph_vars <- iris_clean[, iris_vars_names]
+cor_matrix <- cor(morph_vars, method = "pearson")
+library(corrplot)
+corrplot(cor_matrix, method = "color", type = "upper", addCoef.col = "black", number.cex = 0.7)
+pairs(morph_vars, panel = panel.smooth, main = "Linearity Check of Predictors")
+```
+```{r}
+library(vegan)
+pca_res <- prcomp(morph_vars, center = TRUE, scale. = TRUE)
+summary(pca_res)
+pca_res$rotation
+#Only keep PC1 according to broken stick
+
+pc1_scores <- pca_res$x[, 1]
+group_vars <- as.factor(iris_clean$Species)
+
+boxplot(pc1_scores ~ group_vars,
+        main = "PC1 Scores by Group",
+        xlab = "Categorical Group",
+        ylab = "PC1",
+        col = c("lightblue", "lavender", "lightpink"))
+```
+```{r}
+#Iris setosa does not have significant overlap with Iris versicolor or virginica, which do suggesting some morphological overlap
+```
+
+```{r}
+broken_stick <- function(P) {
+  sequence <- 1:P
+  divided <- 1/sequence
+  seq_sums <- sapply(sequence,FUN=function(k) {
+  subset <- divided[k:P]
+  subset_sum <- sum(subset)
+  i <- subset_sum/P
+  return(i)
+  }
+  )
+  return(seq_sums)
+}
+broken_stick(4)
+```
+
+
+```{r}
+morph_scaled <- scale(log10(morph_vars))
+set.seed(123)
+nmds_res <- metaMDS(morph_scaled, 
+                    distance = "euclidean", 
+                    k = 2,         
+                    try = 20, 
+                    trymax = 50,
+                    autotransform = FALSE)
+print(nmds_res$stress)
+stressplot(nmds_res)
+nmds_scores <- as.data.frame(scores(nmds_res, display = "sites"))
+group_colors <- c("lightblue", "lavender", "lightpink")[group_vars]
+plot(nmds_scores$NMDS1, nmds_scores$NMDS2,
+     col = group_colors,
+     pch = 19,                 
+     cex = 1.3,                
+     xlab = "NMDS1",
+     ylab = "NMDS2",
+     main = paste("NMDS Ordination (Stress =", round(nmds_res$stress, 3), ")"))
+legend("bottomright", 
+       legend = levels(group_vars), 
+       pch = 21, 
+       pt.bg = c("lightblue", "lavender", "lightpink"), 
+       col = "black",
+       bty = "n")
+```
+
+```{r}
+#Like the PCA, iris virginica and iris versicolor appear to be more morphologically similar to each other than to iris setosa given the overlap in the multidimensional scaling analysis. 
+```
+
+```{r}
+library(MASS)
+set.seed(123)
+fit.LDA = lda(Species ~ Sepal.Length + Sepal.Width + Petal.Length + Petal.Width, iris)
+fit.LDA
+```
+```{r}
+fit.LDA.C <- predict(fit.LDA, newdata=iris[,c(1,2,3,4)])$class
+fit.LDA.C
+```
+```{r}
+table(iris[,5],fit.LDA.C)
+```
+
+```{r}
+lda_scores <- predict(fit.LDA)$x
+plot(lda_scores,
+     col = group_colors,
+     pch = 19,
+     xlab = "LD1 (0.99)",
+     ylab = "LD2 (0.01)",
+     main = "LDA of Iris Dataset")
+legend("topright", 
+       legend = levels(group_vars), 
+       pch = 21, 
+       pt.bg = c("lightblue", "lavender", "lightpink"), 
+       col = "black",
+       bty = "n")
+```
+
+```{r}
+#Similar to the NMDS analysis, iris virginica and iris versicolor appear to be more morphologically similar to each other than to iris setosa given the slight overlap in the multidimensional scaling analysis. 
+```

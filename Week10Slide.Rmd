@@ -1,0 +1,117 @@
+---
+title: "Week 10 Assignment"
+author: "Kyle Willard"
+date: "2026-11-22"
+output: html_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+## R Markdown
+
+This is an R Markdown document. Markdown is a simple formatting syntax for authoring HTML, PDF, and MS Word documents. For more details on using R Markdown see <http://rmarkdown.rstudio.com>.
+
+When you click the **Knit** button a document will be generated that includes both content as well as the output of any embedded R code chunks within the document. You can embed an R code chunk like this:
+
+```{r}
+#Avonet3 Bird Dataset
+#Continuous: MORPHOLOGY - Beak.Length_Culmen, Beak.Length_Nares, Beak.Width, Beak.Depth, Tarsus.Length, Wing.Length, Kipps.Distance, Secondary1, Hand.Wing.Index, Tail.Length, Mass; GEOGRAPHIC COORDINATES - Centroid.Latitude, Centroid.Longitude; Range.Size  
+#Categorical: Trophic.Level, Trophic.Niche, Primary.Lifestyle, and Habitat
+#Ordinal: Habitat.Density; Migration
+```
+
+```{r}
+avonet3 <- read.csv("/Users/kylewillard/Downloads/Adelphi/Bio620/AVONET_Sup_Data/AVONET3_BirdTreeTable.csv")
+str(avonet3)
+sapply(avonet3, class)
+sapply(avonet3[sapply(avonet3, is.numeric)], function(x) length(unique(x)))
+```
+
+```{r}
+avonet3 <- read.csv("/Users/kylewillard/Downloads/Adelphi/Bio620/AVONET_Sup_Data/AVONET3_BirdTreeTable.csv")
+colSums(is.na(avonet3))
+missing_cols <- colSums(is.na(avonet3))
+missing_cols[missing_cols > 0]
+avonet3[!complete.cases(avonet3[, c("Mass", "Beak.Length_Culmen", "Beak.Length_Nares", "Beak.Width", "Beak.Depth")]),]
+avonet3_clean <- avonet3[complete.cases(avonet3[, c("Mass", "Beak.Length_Culmen", "Beak.Length_Nares", "Beak.Width", "Beak.Depth")]),]
+                        
+# Select continuous predictors
+morph_vars <- avonet3_clean[, c("Mass", "Beak.Length_Culmen", "Beak.Length_Nares", "Beak.Width", "Beak.Depth")]
+
+# Compute pairwise Pearson correlations (log-transformed is standard for morphology)
+cor_matrix <- cor(log10(morph_vars), method = "pearson")
+library(corrplot)
+corrplot(cor_matrix, method = "color", type = "upper", addCoef.col = "black", number.cex = 0.7)
+```
+
+```{r}
+library(vegan)
+pca_res <- prcomp(log10(morph_vars), center = TRUE, scale. = TRUE)
+summary(pca_res)
+pca_res$rotation
+#Keep PC1 according to broken stick 
+
+pc1_scores <- pca_res$x[, 1]
+group_vars <- as.factor(avonet3_clean$Trophic.Level)
+
+boxplot(pc1_scores ~ group_vars,
+        main = "PC1 Scores by Group",
+        xlab = "Categorical Group",
+        ylab = "PC1",
+        col = c("lightblue", "lightgreen", "lightpink", "lightyellow"))
+```
+
+```{r}
+broken_stick <- function(P) {
+  sequence <- 1:P
+  divided <- 1/sequence
+  seq_sums <- sapply(sequence,FUN=function(k) {
+  subset <- divided[k:P]
+  subset_sum <- sum(subset)
+  i <- subset_sum/P
+  return(i)
+  }
+  )
+  return(seq_sums)
+}
+broken_stick(4)
+```
+
+
+```{r}
+library(MASS)
+set.seed(123)
+fit.LDA = lda(avonet3_clean$Trophic.Niche ~ scale(log10(Mass)) + scale(log10(Beak.Length_Nares)) + scale(log10(Beak.Width)) + scale(log10(Beak.Depth)), avonet3_clean)
+fit.LDA
+```
+
+
+```{r}
+fit.LDA.C <- predict(fit.LDA, newdata=avonet3_clean)$class
+table(avonet3_clean[,5],fit.LDA.C)
+tab <- table(actual = avonet3_clean$Trophic.Niche, predicted = fit.LDA.C)
+accuracy <- sum(diag(tab)) / sum(tab)
+print(accuracy)
+```
+
+```{r}
+group_vars <- as.factor(avonet3_clean$Trophic.Niche)
+ group_colors <- c("lightblue","purple", "beige", "seagreen", "aquamarine", "yellowgreen", "gold", "orange4", "pink", "red")[group_vars]
+lda_scores <- predict(fit.LDA)$x
+plot(lda_scores,
+     col = group_colors,
+     pch = 19,
+     xlab = "LD1 (57.03%)",
+     ylab = "LD2 (36.16%)",
+     main = "LDA of Avonet 3 Bird Dataset across Trophic Niche")
+legend("bottomright", 
+       legend = levels(group_vars), 
+       pch = 21, 
+       pt.bg = c("lightblue","purple", "beige", "seagreen", "aquamarine", "yellowgreen", "gold", "orange4", "pink", "red"), 
+       col = "black",
+       bty = "n",
+       cex = 0.5)
+```
+
